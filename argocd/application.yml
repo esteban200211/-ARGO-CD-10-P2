@@ -1,0 +1,27 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: web-app
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/esteban200211/-ARGO-CD-10-P2.git
+    targetRevision: main
+    path: k8s                 # carpeta donde están deployment.yml, service.yml y hpa.yml
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: web-app
+  syncPolicy:
+    automated:                # Automated Sync
+      prune: true             # borra del clúster lo que se elimine del repo
+      selfHeal: true          # revierte cambios manuales hechos en el clúster
+    syncOptions:
+      - CreateNamespace=true
+      - RespectIgnoreDifferences=true
+  # El HPA cambia spec.replicas; sin esto Argo CD (selfHeal) lo regresaría a 2.
+  ignoreDifferences:
+    - group: apps
+      kind: Deployment
+      jsonPointers:
+        - /spec/replicas
